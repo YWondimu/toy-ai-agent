@@ -10,6 +10,7 @@ load_dotenv(".secrets")
 client = anthropic.Anthropic()
 tavily = TavilyClient()  # picks up TAVILY_API_KEY from environment
 
+NOTES_FILE = "notes.txt"
 conversation_history = []
 
 # --- Tool definition ---
@@ -22,14 +23,30 @@ TOOLS = [
         "input_schema": {
             "type": "object",
             "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "The search query",
-                }
+                "query": {"type": "string", "description": "The search query"}
             },
             "required": ["query"],
         },
-    }
+    },
+    {
+        "name": "save_note",
+        "description": "Save a note to persistent storage. Use this when the user asks to save, remember, or note something for later.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "note": {"type": "string", "description": "The note to save"}
+            },
+            "required": ["note"],
+        },
+    },
+    {
+        "name": "read_notes",
+        "description": "Read all saved notes. Use this when the user asks what was saved, wants to recall notes, or asks about something they may have noted before.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+        },
+    },
 ]
 
 
@@ -37,11 +54,26 @@ def run_tool(name, inputs):
     if name == "web_search":
         print(f"\n[searching: {inputs['query']}...]")
         results = tavily.search(query=inputs["query"], max_results=5)
-        # Format results into plain text for the model to read
         formatted = ""
         for r in results["results"]:
             formatted += f"Title: {r['title']}\nURL: {r['url']}\nSummary: {r['content']}\n\n"
         return formatted
+
+    if name == "save_note":
+        note = inputs["note"]
+        with open(NOTES_FILE, "a") as f:
+            f.write(f"- {note}\n")
+        print(f"\n[note saved]")
+        return "Note saved successfully."
+
+    if name == "read_notes":
+        try:
+            with open(NOTES_FILE, "r") as f:
+                contents = f.read().strip()
+            print(f"\n[reading notes...]")
+            return contents if contents else "No notes saved yet."
+        except FileNotFoundError:
+            return "No notes saved yet."
 
 
 def stream_response(messages):
@@ -51,7 +83,7 @@ def stream_response(messages):
         response = client.messages.create(
             model="claude-sonnet-4-6",
             max_tokens=1024,
-            system="You are a helpful personal research assistant. Use the web_search tool whenever the user asks about current events, recent news, or anything time-sensitive.",
+            system="You are a helpful personal research assistant. Use web_search for current events or time-sensitive questions. Use save_note when the user wants to remember something. Use read_notes when they ask about previously saved notes or want to recall something.",
             messages=messages,
             tools=TOOLS,
         )
@@ -87,7 +119,7 @@ def stream_response(messages):
                 with client.messages.stream(
                     model="claude-sonnet-4-6",
                     max_tokens=1024,
-                    system="You are a helpful personal research assistant. Use the web_search tool whenever the user asks about current events, recent news, or anything time-sensitive.",
+                    system="You are a helpful personal research assistant. Use web_search for current events or time-sensitive questions. Use save_note when the user wants to remember something. Use read_notes when they ask about previously saved notes or want to recall something.",
                     messages=messages,
                     tools=TOOLS,
                 ) as stream:
