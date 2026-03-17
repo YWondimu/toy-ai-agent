@@ -18,14 +18,18 @@ while True:
 
     conversation_history.append({"role": "user", "content": user_input})
 
-    response = client.messages.create(
+    print("\nAssistant: ", end="", flush=True)
+    assistant_message = ""
+
+    with client.messages.stream(
         model="claude-sonnet-4-6",
         max_tokens=1024,
         system="You are a helpful personal research assistant.",
         messages=conversation_history,
-    )
+    ) as stream:
+        for text in stream.text_stream:
+            print(text, end="", flush=True)
+            assistant_message += text
 
-    assistant_message = response.content[0].text
+    print("\n")
     conversation_history.append({"role": "assistant", "content": assistant_message})
-
-    print(f"\nAssistant: {assistant_message}\n")
