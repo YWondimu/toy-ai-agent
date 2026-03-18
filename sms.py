@@ -130,6 +130,6 @@ def sms_webhook():
 
 
 if __name__ == "__main__":
-    print("SMS agent running on http://localhost:5000")
-    print("Expose it with: ngrok http 5000")
-    app.run(port=5000, debug=True)
+    print("SMS agent running on http://localhost:5001")
+    print("Expose it with: ngrok http 5001")
+    app.run(port=5001, debug=True)
