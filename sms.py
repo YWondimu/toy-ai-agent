@@ -16,6 +16,9 @@ TWILIO_NUMBER = os.environ["TWILIO_PHONE_NUMBER"]
 NOTES_FILE = "notes.txt"
 SYSTEM_PROMPT = "You are a helpful personal research assistant. Use web_search for current events or time-sensitive questions. Use save_note when the user wants to remember something. Use read_notes when they ask about previously saved notes or want to recall something. Keep replies concise since they're delivered via SMS."
 
+# Max characters per SMS chunk. Set to None for no limit (single message).
+MAX_SMS_LENGTH = 320
+
 # Conversation history per sender phone number
 conversations = {}
 
@@ -51,6 +54,24 @@ TOOLS = [
         },
     },
 ]
+
+
+def split_message(text, max_length):
+    """Split text into chunks of max_length, breaking on word boundaries."""
+    if max_length is None or len(text) <= max_length:
+        return [text]
+    chunks = []
+    while text:
+        if len(text) <= max_length:
+            chunks.append(text)
+            break
+        # Find the last space within max_length
+        split_at = text.rfind(" ", 0, max_length)
+        if split_at == -1:
+            split_at = max_length  # no space found, hard cut
+        chunks.append(text[:split_at].strip())
+        text = text[split_at:].strip()
+    return chunks
 
 
 def run_tool(name, inputs):
@@ -124,9 +145,11 @@ def sms_webhook():
     reply = get_reply(conversations[sender])
     print(f"[sms] reply: {reply}")
 
-    resp = MessagingResponse()
-    resp.message(reply)
-    return str(resp)
+    chunks = split_message(reply, MAX_SMS_LENGTH)
+    for chunk in chunks:
+        twilio.messages.create(to=sender, from_=TWILIO_NUMBER, body=chunk)
+
+    return ("", 204)  # empty response — we already sent the messages via API
 
 
 if __name__ == "__main__":
