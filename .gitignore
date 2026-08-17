@@ -1,4 +1,5 @@
 venv/
 .secrets
+notes.txt
 __pycache__/
 *.pyc

@@ -17,7 +17,7 @@ NOTES_FILE = "notes.txt"
 SYSTEM_PROMPT = "You are a helpful personal research assistant. Use web_search for current events or time-sensitive questions. Use save_note when the user wants to remember something. Use read_notes when they ask about previously saved notes or want to recall something. Keep replies concise since they're delivered via SMS."
 
 # Max characters per SMS chunk. Set to None for no limit (single message).
-MAX_SMS_LENGTH = 320
+MAX_SMS_LENGTH = 1_000
 
 # Conversation history per sender phone number
 conversations = {}
