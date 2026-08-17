@@ -10,6 +10,11 @@ same agent logic:
 This is a learning project, built up in stages: CLI chatbot → streaming → web search tool
 → persistent notes → SMS interface.
 
+> **How this was built:** This is a "vibe coded" project — I ask an AI to write the code,
+> then read through it myself to understand and learn from it. The goal is learning AI
+> agent development by reading and reasoning about working code, not writing every line
+> from scratch.
+
 ## How it works
 
 Both entry points run the same **agentic loop**: send the conversation to Claude, and if
